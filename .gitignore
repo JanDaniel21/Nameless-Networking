@@ -3,4 +3,4 @@ __pycache__/
 .venv/
 venv/
 .env
-nameless_monitor/nameless-monitor-*.pdf
+nameless_monitor/tracen-*.pdf

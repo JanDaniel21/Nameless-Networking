@@ -1,4 +1,4 @@
-# Nameless Monitor
+# TraceN
 
 A Python desktop dashboard for local network discovery, connectivity monitoring,
 common-port service auditing, event logging, email alerts, and PDF reports.

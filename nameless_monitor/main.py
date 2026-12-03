@@ -22,7 +22,7 @@ from .reporting import create_pdf_report
 
 
 # Main window: owns the data that changes during the session and creates pages.
-class NamelessMonitor(ctk.CTk):
+class TraceNApp(ctk.CTk):
     """Main window and coordinator for the app's screens and session data."""
 
     def __init__(self) -> None:
@@ -62,10 +62,10 @@ class NamelessMonitor(ctk.CTk):
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
 
-        ctk.CTkLabel(self.sidebar, text="NM", font=ctk.CTkFont(size=18, weight="bold"),
+        ctk.CTkLabel(self.sidebar, text="TN", font=ctk.CTkFont(size=18, weight="bold"),
                      width=42, height=42, corner_radius=12, fg_color=ACCENT,
                      text_color="#07111e").pack(anchor="w", padx=22, pady=(24, 8))
-        ctk.CTkLabel(self.sidebar, text="Nameless Monitor", font=ctk.CTkFont(size=18, weight="bold"),
+        ctk.CTkLabel(self.sidebar, text="TraceN", font=ctk.CTkFont(size=18, weight="bold"),
                      text_color=TEXT).pack(anchor="w", padx=22)
         ctk.CTkLabel(self.sidebar, text="LOCAL NETWORK VISIBILITY", font=ctk.CTkFont(size=10, weight="bold"),
                      text_color=MUTED).pack(anchor="w", padx=22, pady=(3, 28))
@@ -595,11 +595,10 @@ class NamelessMonitor(ctk.CTk):
         folder_text = self.report_path.get().strip()
         folder = Path(folder_text).expanduser() if folder_text else Path(__file__).resolve().parent
         try:
-            output = folder / f"nameless-monitor-{datetime.now():%Y%m%d-%H%M%S}.pdf"
+            output = folder / f"tracen-{datetime.now():%Y%m%d-%H%M%S}.pdf"
             create_pdf_report(output, self.devices, self.events, self.audit_results_by_ip, socket.gethostname())
             self.report_status.configure(text=f"Saved {output}", text_color=GREEN)
             self._log("Report", f"Exported PDF snapshot to {output}.")
         except Exception as exc:
             self.report_status.configure(text=f"Could not create report: {exc}", text_color=RED)
             self._log("Report error", str(exc))
-

@@ -22,12 +22,12 @@ def create_pdf_report(
 ) -> None:
     """Write the current measurements, recent events, and audit results to PDF."""
     output.parent.mkdir(parents=True, exist_ok=True)
-    doc = SimpleDocTemplate(str(output), pagesize=letter, title="Nameless Monitor Report")
+    doc = SimpleDocTemplate(str(output), pagesize=letter, title="TraceN Report")
     styles = getSampleStyleSheet()
 
     # Start the PDF with its title and the identity of the computer producing it.
     story = [
-        Paragraph("Nameless Monitor — Network Snapshot", styles["Title"]),
+        Paragraph("TraceN — Network Snapshot", styles["Title"]),
         Paragraph(f"Generated {datetime.now():%Y-%m-%d %H:%M:%S}", styles["Normal"]),
         Spacer(1, 14),
         Paragraph(f"Reporting host: {escape(host)}", styles["Heading2"]),

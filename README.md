@@ -1,4 +1,4 @@
-# Nameless Networking
+# TraceN
 
 A Python desktop app for local network discovery, connectivity monitoring, basic service audits, alerts, and PDF reports.
 

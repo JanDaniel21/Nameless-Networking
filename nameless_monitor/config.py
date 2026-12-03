@@ -1,7 +1,7 @@
 """Shared labels, colors, and small service catalogs for the application."""
 
 # The UI uses one palette so every screen feels like part of the same dashboard.
-APP_NAME = "Nameless Monitor"
+APP_NAME = "TraceN"
 BG = "#0b1220"
 PANEL = "#121d2f"
 PANEL_ALT = "#17243a"

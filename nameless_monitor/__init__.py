@@ -1,1 +1,1 @@
-"""Nameless Monitor desktop network dashboard package."""
+"""TraceN desktop network dashboard package."""
