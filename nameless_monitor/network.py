@@ -49,7 +49,7 @@ def guess_local_subnet() -> ipaddress.IPv4Network:
                 continue
 
         # Find the directly connected subnet that contains the default route's
-        # source address. This keeps discovery on the physical LAN interface.
+        # source address. Ignore /32 host routes, which cover only this laptop.
         if default_routes:
             _metric, default_interface, source_ip = min(default_routes, key=lambda item: item[0])
             local_routes = []
@@ -58,7 +58,7 @@ def guess_local_subnet() -> ipaddress.IPv4Network:
                     gateway_ip = ipaddress.IPv4Address(gateway)
                     candidate = _network_from_route(network, mask)
                     if (interface == default_interface and gateway_ip.is_unspecified
-                            and candidate.prefixlen > 0 and source_ip in candidate):
+                            and 0 < candidate.prefixlen < 32 and source_ip in candidate):
                         local_routes.append((candidate.prefixlen, -metric, candidate))
                 except (ValueError, ipaddress.AddressValueError):
                     continue
@@ -72,7 +72,8 @@ def guess_local_subnet() -> ipaddress.IPv4Network:
                 continue
             try:
                 candidate = _network_from_route(network, mask)
-                if candidate.prefixlen > 0:
+                # A /32 route is just one IP address, not a subnet to discover.
+                if 0 < candidate.prefixlen < 32:
                     routes.append((candidate.prefixlen, -metric, candidate))
             except (ValueError, ipaddress.AddressValueError):
                 continue
