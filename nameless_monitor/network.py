@@ -20,17 +20,58 @@ except ImportError:
     ARP = Ether = IP = UDP = conf = sr1 = srp = None
 
 
+def _network_from_route(network: int, mask: int) -> ipaddress.IPv4Network:
+    """Turn Scapy's numeric route address and mask into a readable subnet."""
+    network_address = ipaddress.IPv4Address(network)
+    netmask = ipaddress.IPv4Address(mask)
+    prefix = ipaddress.IPv4Network(f"0.0.0.0/{netmask}").prefixlen
+    return ipaddress.IPv4Network((network_address, prefix), strict=False)
+
+
 def guess_local_subnet() -> ipaddress.IPv4Network:
-    """Choose the most specific IPv4 route, with a /24 hostname fallback."""
+    """Prefer the default internet route, with a /24 hostname fallback."""
     if conf is not None:
+        route_table = conf.route.routes
+        default_routes = []
+
+        # The default route is usually the active Wi-Fi or Ethernet connection.
+        # Prefer it over a more-specific route added by a VPN such as Radmin.
+        for network, mask, gateway, interface, address, metric in route_table:
+            try:
+                route_network = _network_from_route(network, mask)
+                source_ip = ipaddress.IPv4Address(address)
+                gateway_ip = ipaddress.IPv4Address(gateway)
+                if (route_network.network_address.is_unspecified
+                        and route_network.prefixlen == 0 and not source_ip.is_unspecified
+                        and not gateway_ip.is_unspecified):
+                    default_routes.append((metric, interface, source_ip))
+            except (ValueError, ipaddress.AddressValueError):
+                continue
+
+        # Find the directly connected subnet that contains the default route's
+        # source address. This keeps discovery on the physical LAN interface.
+        if default_routes:
+            _metric, default_interface, source_ip = min(default_routes, key=lambda item: item[0])
+            local_routes = []
+            for network, mask, gateway, interface, _address, metric in route_table:
+                try:
+                    gateway_ip = ipaddress.IPv4Address(gateway)
+                    candidate = _network_from_route(network, mask)
+                    if (interface == default_interface and gateway_ip.is_unspecified
+                            and candidate.prefixlen > 0 and source_ip in candidate):
+                        local_routes.append((candidate.prefixlen, -metric, candidate))
+                except (ValueError, ipaddress.AddressValueError):
+                    continue
+            if local_routes:
+                return max(local_routes, key=lambda route: (route[0], route[1]))[2]
+
+        # Keep the previous route-based choice only when no default route exists.
         routes = []
-        for _network, mask, _gateway, _iface, address, metric in conf.route.routes:
+        for network, mask, _gateway, _interface, address, metric in route_table:
             if not address or address == "0.0.0.0":
                 continue
             try:
-                netmask = ipaddress.IPv4Address(mask)
-                prefix = ipaddress.IPv4Network(f"0.0.0.0/{netmask}").prefixlen
-                candidate = ipaddress.IPv4Network(f"{address}/{prefix}", strict=False)
+                candidate = _network_from_route(network, mask)
                 if candidate.prefixlen > 0:
                     routes.append((candidate.prefixlen, -metric, candidate))
             except (ValueError, ipaddress.AddressValueError):
@@ -58,7 +99,9 @@ def discover_devices(max_hosts: int = 512) -> tuple[list[tuple[str, str]], str |
     if srp is not None:
         try:
             packet = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=str(network))
-            answered, _ = srp(packet, timeout=2, verbose=0)
+            # Send the ARP request through the same interface used to reach this subnet.
+            iface = conf.route.route(str(network.network_address))[0] if conf is not None else None
+            answered, _ = srp(packet, iface=iface, timeout=2, verbose=0)
             found = [(received.psrc, received.hwsrc) for _, received in answered]
             if found:
                 return found, None
