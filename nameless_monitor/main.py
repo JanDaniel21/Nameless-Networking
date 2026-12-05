@@ -171,7 +171,6 @@ class TraceNApp(ctk.CTk):
                                                 label_text="", height=205)
         self.table_body.grid(row=2, column=0, sticky="nsew", pady=(0, 14))
         self.table_body.grid_columnconfigure((0, 1, 2), weight=1)
-        self.table_body.bind("<Configure>", lambda _e: None)
 
         log_section = self._section(page, "Activity log", "Discovery, connectivity changes, and security audit events.")
         log_section.grid(row=3, column=0, sticky="ew")
