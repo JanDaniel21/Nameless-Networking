@@ -105,7 +105,21 @@ def discover_devices(max_hosts: int = 512) -> tuple[list[tuple[str, str]], str |
             answered, _ = srp(packet, iface=iface, timeout=2, verbose=0)
             found = [(received.psrc, received.hwsrc) for _, received in answered]
             if found:
-                return found, None
+                # ARP can return only part of the subnet, so ping the addresses
+                # it did not find and combine both sets instead of stopping early.
+                arp_devices = dict(found)
+                remaining_hosts = [host for host in hosts if str(host) not in arp_devices]
+                ping_devices = _ping_discovery(remaining_hosts)
+                for address, mac in ping_devices:
+                    arp_devices.setdefault(address, mac)
+                combined = sorted(
+                    arp_devices.items(), key=lambda device: ipaddress.IPv4Address(device[0])
+                )
+                notice = (
+                    f"ARP found {len(found)} device(s); ping found "
+                    f"{len(ping_devices)} additional device(s)."
+                )
+                return combined, notice
             notice = "ARP discovery found no devices; trying ping fallback."
         except Exception as exc:  # Npcap, permissions, or interface errors.
             notice = f"ARP discovery unavailable ({exc}); trying ping fallback."
